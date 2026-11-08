@@ -109,7 +109,7 @@ To get a local copy up and running, follow these simple steps.
 - **Server-Side Link Preview Resolution**: Link previews are fetched asynchronously on the server after a message is saved, then pushed to clients via a dedicated `linkPreviewReady` socket event — keeping the initial message send fast and avoiding browser-side CORS restrictions.
 
 ## 🤝 Contributing
-Contributions, issues, and feature requests are welcome!
+Contributions, issues, and feature requests are welcome!!
 
 ## 📝 License
 This project is [MIT](https://choosealicense.com/licenses/mit/) licensed.

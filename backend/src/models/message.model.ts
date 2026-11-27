@@ -1,6 +1,32 @@
-import mongoose from "mongoose";
+import mongoose,{Document,Schema,Types} from "mongoose";
 
-const messageSchema = new mongoose.Schema(
+
+export interface IReaction{
+  userId:Types.ObjectId;
+  emoji:string;
+}
+
+export interface ILinkPreview{
+  url:string;
+  title?:string;
+  description?:string;
+  image?:string;
+}
+
+export interface IMessage extends Document {
+  senderId:Types.ObjectId;
+  receiverId?:Types.ObjectId;
+  groupId?:Types.ObjectId;
+  text?:string;
+  image?:string;
+  linkPreview?:ILinkPreview;
+  reactions:IReaction[];
+  createdAt:Date;
+  updatedAt:Date;
+}
+
+
+const messageSchema = new Schema<IMessage>(
   {
     senderId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -44,6 +70,6 @@ const messageSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
-const Message = mongoose.model("Message", messageSchema);
+const Message = mongoose.model<IMessage>("Message", messageSchema);
 
 export default Message;

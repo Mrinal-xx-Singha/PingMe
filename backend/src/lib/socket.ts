@@ -1,5 +1,5 @@
 import express from "express";
-import { Server } from "socket.io";
+import { Server, Socket } from "socket.io";
 import http from "http";
 import Group from "../models/group.model.js";
 
@@ -17,25 +17,27 @@ const io = new Server(server, {
     origin: ["http://localhost:5173"],
   },
 });
-export function getReceiverSocketId(userId) {
+// {userId:socketId}
+const userSocketMap: Record<string, string> = {};
+
+export function getReceiverSocketId(userId: string): string | undefined {
   return userSocketMap[userId];
 }
 
 // used to store online user
 //{userId:socketId}
-const userSocketMap = {};
 
-io.on("connection", async (socket) => {
+io.on("connection", async (socket: Socket) => {
   console.log("A user connected", socket.id);
 
-  const userId = socket.handshake.query.userId;
+  const userId = socket.handshake.query.userId as string;
   if (userId) userSocketMap[userId] = socket.id;
 
   try {
     // Find all groups this user is a member of 
     const userGroups = await Group.find({ members: userId })
     userGroups.forEach(group => {
-      socket.join(group._id.toString())
+      socket.join(group._id!.toString())
     })
   } catch (error) {
     console.error("Socket group join error:", error);
@@ -43,24 +45,24 @@ io.on("connection", async (socket) => {
   //   io.emit is used to send an event to all connected clients
   io.emit("getOnlineUsers", Object.keys(userSocketMap));
 
-  socket.on("startWatchParty", ({ groupId, videoUrl }) => {
+  socket.on("startWatchParty", ({ groupId, videoUrl }:{groupId:string;videoUrl:string}) => {
     // Broadcast the video URL to everyone else in the group
     socket.to(groupId).emit("watchPartyStarted", { videoUrl, groupId })
   })
 
   // Someone hits the play,pause, or scrubs to a new time 
-  socket.on("syncVideo", ({ groupId, action, time }) => {
+  socket.on("syncVideo", ({ groupId, action, time }:{groupId:string;action:string;time:number}) => {
     // action will be "play","pause","seek"
     socket.to(groupId).emit("videoSynced", { action, time })
   })
 
   // Some one ends the watch party
-  socket.on("endWatchParty", ({ groupId }) => {
+  socket.on("endWatchParty", ({ groupId }:{groupId:string}) => {
     socket.to(groupId).emit("watchPartyEnded")
   })
 
   // Listen for 'typing ' event from the client
-  socket.on('typing', ({ senderId, receiverId }) => {
+  socket.on('typing', ({ senderId, receiverId }:{senderId:string;receiverId:string}) => {
     const receiverSocketId = getReceiverSocketId(receiverId)
     if (receiverSocketId) {
       // Forward the 'typing' event only to the specific  receiver 
@@ -68,7 +70,7 @@ io.on("connection", async (socket) => {
     }
   })
   // Listen to 'stopTyping' event from the client 
-  socket.on('stopTyping', ({ senderId, receiverId }) => {
+  socket.on('stopTyping', ({ senderId, receiverId }:{senderId:string;receiverId:string}) => {
     const receiverSocketId = getReceiverSocketId(receiverId)
 
     if (receiverSocketId) {
@@ -76,7 +78,7 @@ io.on("connection", async (socket) => {
     }
   })
   // Listening for "ViewingChat" -= user opened someone's chat
-  socket.on("viewingChat", ({ viewerId, chatId, isGroup }) => {
+  socket.on("viewingChat", ({ viewerId, chatId, isGroup }: { viewerId: string; chatId: string; isGroup: boolean }) => {
     if (isGroup) {
       // Tell everyone in the group that this user is viweing 
       socket.to(chatId).emit('userViewingChat', { viewerId })
@@ -90,7 +92,7 @@ io.on("connection", async (socket) => {
   })
 
   // Listen for "leftCHat" - user closed or switched away
-  socket.on("leftChat", ({ viewerId, chatId, isGroup }) => {
+  socket.on("leftChat", ({ viewerId, chatId, isGroup }: { viewerId: string; chatId: string; isGroup: boolean }) => {
     if (isGroup) {
       socket.to(chatId).emit("userLeftChat", { viewerId })
     } else {

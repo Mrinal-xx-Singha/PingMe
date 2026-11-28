@@ -24,9 +24,13 @@ jobs:
                   cache: "npm"
                   cache-dependency-path: backend/package-lock.json
 
-            - name: Validate syntax of entry point
+            - name: Install backend dependencies
               working-directory: ./backend
-              run: node --check src/index.js
+              run: npm ci
+
+            - name: Typescript build check
+              working-directory: ./backend
+              run: npm run build
     # Job2: Test, lint & build frontend
     frontend:
         name: Frontend Build & Lint

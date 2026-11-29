@@ -34,6 +34,7 @@ PingMe is a robust, full-stack real-time chat application built with the **MERN*
 - Lucide React (Icons)
 
 **Server:**
+- TypeScript
 - Node.js & Express.js
 - MongoDB & Mongoose
 - Socket.io (WebSockets)

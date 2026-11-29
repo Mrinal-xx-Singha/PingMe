@@ -14,7 +14,8 @@ const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
     // enable cors for frontend
-    origin: ["http://localhost:5173"],
+    origin:process.env.NODE_ENV === "production" ? true : ["http://localhost:5173"],
+    credentials:true
   },
 });
 // {userId:socketId}
@@ -31,7 +32,10 @@ io.on("connection", async (socket: Socket) => {
   console.log("A user connected", socket.id);
 
   const userId = socket.handshake.query.userId as string;
-  if (userId) userSocketMap[userId] = socket.id;
+  if(userId && userId !== "undefined"){
+    userSocketMap[userId] = socket.id
+  }
+ 
 
   try {
     // Find all groups this user is a member of 
@@ -44,6 +48,10 @@ io.on("connection", async (socket: Socket) => {
   }
   //   io.emit is used to send an event to all connected clients
   io.emit("getOnlineUsers", Object.keys(userSocketMap));
+
+  socket.on("joinGroup",(groupId:string)=>{
+    if(groupId) socket.join(groupId)
+  })
 
   socket.on("startWatchParty", ({ groupId, videoUrl }:{groupId:string;videoUrl:string}) => {
     // Broadcast the video URL to everyone else in the group
@@ -107,7 +115,9 @@ io.on("connection", async (socket: Socket) => {
 
   socket.on("disconnect", () => {
     console.log("A user disconnected", socket.id);
-    delete userSocketMap[userId];
+    if(userId && userSocketMap[userId] === socket.id){
+      delete userSocketMap[userId];
+    }
     io.emit("getOnlineUsers", Object.keys(userSocketMap));
   });
 });

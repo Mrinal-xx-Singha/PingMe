@@ -8,8 +8,13 @@ const WatchParty = () => {
     const playerRef = useRef(null);
     const [playing, setPlaying] = useState(true);
 
+    const isRemoteUpdate = useRef(false)
+
     // Sync incoming socket events with our local player
     useEffect(() => {
+        if (!videoAction) return
+        isRemoteUpdate.current = true
+
         if (videoAction === "pause") setPlaying(false);
         if (videoAction === "play") setPlaying(true);
         if (videoAction === "seek" && playerRef.current) {
@@ -18,6 +23,9 @@ const WatchParty = () => {
                 playerRef.current.currentTime = videoTime;
             }
         }
+        const timer = setTimeout(() => { isRemoteUpdate.current = false }, 300)
+
+        return () => clearTimeout(timer)
     }, [videoAction, videoTime]);
 
     if (!activeVideoUrl || !selectedUser) return null;
@@ -50,14 +58,23 @@ const WatchParty = () => {
 
                     onPlay={() => {
                         setPlaying(true);
-                        syncVideo(selectedUser._id, 'play', playerRef.current?.currentTime || 0);
+                        if (!isRemoteUpdate.current) {
+
+                            syncVideo(selectedUser._id, 'play', playerRef.current?.currentTime || 0);
+                        }
                     }}
                     onPause={() => {
                         setPlaying(false);
-                        syncVideo(selectedUser._id, "pause", playerRef.current?.currentTime || 0);
+                        if (!isRemoteUpdate.current) {
+
+                            syncVideo(selectedUser._id, "pause", playerRef.current?.currentTime || 0);
+                        }
                     }}
                     onSeeked={() => {
-                        syncVideo(selectedUser._id, 'seek', playerRef.current?.currentTime || 0);
+                        if (!isRemoteUpdate.current) {
+
+                            syncVideo(selectedUser._id, 'seek', playerRef.current?.currentTime || 0);
+                        }
                     }}
                 />
             </div>

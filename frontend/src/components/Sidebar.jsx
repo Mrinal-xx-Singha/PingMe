@@ -139,7 +139,7 @@ const Sidebar = ({ isCollapsed, toggleCollapse }) => {
                 {item.fullName}
               </div>
               <div className="text-sm text-base-content/60">
-                {onlineUsers.includes(item._id) ? "Online" : "Offline"}
+                {item.isGroup ? `${item.members?.length || 0} members`: onlineUsers.includes(item._id) ? "Online":"Offline"}
               </div>
             </div>
 

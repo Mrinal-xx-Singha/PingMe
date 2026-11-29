@@ -50,7 +50,7 @@ const ChatContainer = () => {
     reactToMessage
   } = useChatStore();
 
-  const { authUser, onlineUsers } = useAuthStore();
+  const { authUser, onlineUsers,socket } = useAuthStore();
 
   // Ref to scroll to on initial load / new real-time message
   const messageEndRef = useRef(null);
@@ -76,7 +76,7 @@ const ChatContainer = () => {
       unsubscribeFromPresence()
       emitLeftChat(selectedUser._id, selectedUser.isGroup)
     }
-  }, [selectedUser._id, getMessages, subscribeToMessages, unsubscribeFromMessages, subscribeToTyping, unsubscribeFromTyping]);
+  }, [selectedUser._id, getMessages, subscribeToMessages, unsubscribeFromMessages, subscribeToTyping, unsubscribeFromTyping,socket]);
 
   // Scroll to bottom on initial load OR when a new real-time message arrives
   useEffect(() => {

@@ -83,12 +83,15 @@ export const useChatStore = create((set, get) => ({
   // Emit when you open a chat
   emitViewingChat: (chatId, isGroup) => {
     const socket = useAuthStore.getState().socket
-    const viewerId = useAuthStore.getState().authUser._id
-    socket.emit("viewingChat", { viewerId, chatId, isGroup: !!isGroup })
+    const authUser = useAuthStore.getState().authUser._id
+    if (!socket || !authUser) return
+    if (isGroup) socket.emit("joinGroup", chatId)
+    socket.emit("viewingChat", { viewerId: authUser._id, chatId, isGroup: !!isGroup })
   },
   // Emit when you leave a chat
   emitLeftChat: (chatId, isGroup) => {
     const socket = useAuthStore.getState().socket
+    if (!socket) return
     const viewerId = useAuthStore.getState().authUser._id
     socket.emit("leftChat", { viewerId, chatId, isGroup: !!isGroup })
   },
@@ -122,17 +125,20 @@ export const useChatStore = create((set, get) => ({
   // Call these when the CURRENT user clicks a button
   startWatchParty: (groupId, videoUrl) => {
     const socket = useAuthStore.getState().socket
+    if (!socket) return
     set({ activeVideoUrl: videoUrl, watchPartyGroupId: groupId, videoAction: "play", videoTime: 0 })
     socket.emit("startWatchParty", { groupId, videoUrl })
 
   },
   syncVideo: (groupId, action, time) => {
     const socket = useAuthStore.getState().socket
+    if (!socket) return
     set({ videoAction: action, videoTime: time })
     socket.emit("syncVideo", { groupId, action, time })
   },
   endWatchParty: (groupId) => {
     const socket = useAuthStore.getState().socket
+    if (!socket) return
     set({ activeVideoUrl: null, watchPartyGroupId: null })
     socket.emit("endWatchParty", { groupId })
   },
@@ -264,13 +270,14 @@ export const useChatStore = create((set, get) => ({
 
   subscribeToMessages: () => {
     const { selectedUser } = get();
-    if (!selectedUser) return;
+    const socket = useAuthStore.getState().socket
+    if (!selectedUser || !socket) return;
 
-    const socket = useAuthStore.getState().socket;
     socket.on("newMessage", (newMsg) => {
       // If its a group check if the message belongs to this group 
       if (selectedUser.isGroup) {
         if (newMsg.groupId !== selectedUser._id) return
+        if (newMsg.senderId === useAuthStore.getState().authUser._id) return
       } else {
         //  if direct message, check if its from the selected user
         if (newMsg.senderId !== selectedUser._id) return;
@@ -297,6 +304,7 @@ export const useChatStore = create((set, get) => ({
 
   unsubscribeFromMessages: () => {
     const socket = useAuthStore.getState().socket;
+    if (!socket) return
     socket.off("newMessage");
     socket.off("linkPreviewReady")
     socket.off("messageReactionUpdated")

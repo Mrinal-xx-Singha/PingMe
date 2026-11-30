@@ -37,7 +37,7 @@ export const useAuthStore = create((set, get) => ({
       toast.success("Account created successfully");
       get().connectSocket();
     } catch (error) {
-      toast.error(error.response.data.message);
+      toast.error(error.response?.data?.message || "Failed to sign up");
     } finally {
       set({ isSigningUp: false });
     }
@@ -52,7 +52,7 @@ export const useAuthStore = create((set, get) => ({
       // socket io configuration
       get().connectSocket();
     } catch (error) {
-      toast.error(error.response.data.message);
+      toast.error(error.response?.data?.message || "Failed to log in");
     } finally {
       set({ isLoggingIn: false });
     }
@@ -64,7 +64,7 @@ export const useAuthStore = create((set, get) => ({
       toast.success("Logged out successfully");
       get().disconnectSocket();
     } catch (err) {
-      toast.error(err.message.data.message);
+      toast.error(err.response?.data?.message || "Failed to log out");
     }
   },
   updateProfile: async (data) => {
@@ -75,7 +75,7 @@ export const useAuthStore = create((set, get) => ({
     } catch (error) {
       console.log("Error in Update Profile", error);
 
-      toast.error(error.response.data.message);
+      toast.error(error.response?.data?.message || "Failed to update profile");
     } finally {
       set({ isUpdatingProfile: false });
     }

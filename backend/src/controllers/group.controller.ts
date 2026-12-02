@@ -10,6 +10,7 @@ export const createGroup = async (req: Request, res: Response): Promise<void> =>
     const allMembers = [...new Set([...members, adminId.toString()])];
     const group = new Group({ name, adminId, members: allMembers });
     await group.save();
+    await group.populate("members","-password")
 
     res.status(201).json(group);
   } catch (error: unknown) {

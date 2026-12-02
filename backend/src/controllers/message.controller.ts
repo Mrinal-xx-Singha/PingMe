@@ -5,6 +5,7 @@ import Message from "../models/message.model.js";
 import User from "../models/user.model.js";
 import { extractUrl, fetchLinkPreview } from "../lib/linkPreview.js";
 import { Types } from "mongoose";
+import Group from "../models/group.model.js";
 
 export const getUsersForSidebar = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -59,7 +60,7 @@ export const getMessages = async (req: Request, res: Response): Promise<void> =>
 export const sendMessage = async (req: Request, res: Response): Promise<void> => {
   try {
     const { text, image } = req.body;
-    const receiverId  = req.params.id as string;
+    const receiverId = req.params.id as string;
     const senderId = req.user?._id;
 
     if (!senderId || !receiverId) {
@@ -122,6 +123,14 @@ export const sendMessage = async (req: Request, res: Response): Promise<void> =>
 export const getGroupMessages = async (req: Request, res: Response): Promise<void> => {
   try {
     const { groupId } = req.params;
+    const userId = req.user!._id
+    const group = await Group.findById(groupId)
+
+    if (!group || !group.members.some((m) => m.toString() === userId.toString())) {
+
+      res.status(403).json({ error: "Access denied" })
+      return
+    }
     const limit = parseInt(req.query.limit as string) || 20;
     const before = req.query.before as string | undefined;
 
@@ -144,7 +153,14 @@ export const sendGroupMessage = async (req: Request, res: Response): Promise<voi
   try {
     const { text, image } = req.body;
     const { groupId } = req.params;
+
+    const group = await Group.findById(groupId)
     const senderId = req.user!._id;
+
+    if (!group || !group.members.some((m) => m.toString() === senderId.toString())) {
+      res.status(403).json({ error: "Access denied" })
+      return
+    }
 
     if (!text?.trim() && !image) {
       res.status(400).json({ error: "Message text or image is required" });

@@ -5,35 +5,40 @@ import toast from "react-hot-toast";
 import { useAuthStore } from "../store/useAuthStore";
 
 const MessageInput = () => {
-  const {authUser,socket} = useAuthStore()
-  const {selectedUser} = useChatStore()
+  const { authUser, socket } = useAuthStore()
+  const { selectedUser } = useChatStore()
   const [text, setText] = useState("");
   const [imagePreview, setImagePreview] = useState(null);
   const typingTimeoutRef = useRef(null)
 
-  
+
   const fileInputRef = useRef(null);
   const { sendMessage } = useChatStore();
-  const handleInputChange =(e) =>{
+
+
+  const handleInputChange = (e) => {
     setText(e.target.value)
-    if(!selectedUser)return
+    if (!selectedUser || !socket) return
 
     // Emit typing event
-    socket.emit('typing',{
-      senderId:authUser._id,
-      receiverId:selectedUser._id
+    socket.emit('typing', {
+      senderId: authUser._id,
+      receiverId: selectedUser._id
     })
 
-    if(typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current)
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current)
+      typingTimeoutRef.current = null
+    }
 
-      // set new timeout to stop typing after 2 seconds of inactivity 
-      typingTimeoutRef.current = setTimeout(()=>{
-        socket.emit("stopTyping",{
-          senderId:authUser._id,
-          receiverId:selectedUser._id
-        })
+    // set new timeout to stop typing after 2 seconds of inactivity 
+    typingTimeoutRef.current = setTimeout(() => {
+      socket.emit("stopTyping", {
+        senderId: authUser._id,
+        receiverId: selectedUser._id
+      })
 
-      },2000)
+    }, 2000)
   }
 
   const handleImageSelect = (e) => {
@@ -70,6 +75,15 @@ const MessageInput = () => {
       // Reset the form
       setText("");
       removeImage();
+
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current)
+        typingTimeoutRef.current = null
+      }
+      socket?.emit("stopTyping", {
+        senderId: authUser._id,
+        receiverId: selectedUser._id
+      })
     } catch (error) {
       toast.error("Failed to send the message. Please try again.");
       console.error("Failed to send message:", error);
@@ -108,8 +122,8 @@ const MessageInput = () => {
             placeholder="Type a message..."
             value={text}
             onChange={handleInputChange}
-            onKeyDown={(e)=>{
-              if(e.key === "Enter" && !e.shiftKey){
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault()
                 handleSendMessage(e)
               }

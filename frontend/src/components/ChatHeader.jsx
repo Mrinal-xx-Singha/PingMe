@@ -147,7 +147,7 @@ const ChatHeader = () => {
       )}
       {
         isTyping && !selectedUser.isGroup && (
-          <span className="text-sm text-green-500 italic">
+          <span className="text-sm text-green-500 italic mt-4">
             Typing...
           </span>
         )}

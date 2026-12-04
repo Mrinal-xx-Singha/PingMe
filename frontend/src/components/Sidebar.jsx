@@ -39,7 +39,7 @@ const Sidebar = ({ isCollapsed, toggleCollapse }) => {
   if (isUsersLoading) return <SidebarSkeleton />;
 
   return (
-        <aside className={`h-full border-r border-base-300 flex flex-col bg-base-200 transition-all duration-300 ease-in-out overflow-x-hidden ${isCollapsed ? "w-full lg:w-20" : "w-full lg:w-72"}`}>
+    <aside className={`h-full border-r border-base-300 flex flex-col bg-base-200 transition-all duration-300 ease-in-out overflow-x-hidden ${isCollapsed ? "w-full lg:w-20" : "w-full lg:w-72"}`}>
       <div className="border-b border-base-300 p-5 space-y-4">
         {/* Header with Hamburger Menu */}
         <div className="flex items-center justify-between">
@@ -49,13 +49,13 @@ const Sidebar = ({ isCollapsed, toggleCollapse }) => {
               className="btn btn-sm btn-ghost btn-circle"
 
             >
-              <Menu className="size-5 tet-base-content/70" />
+              <Menu className="size-5 text-base-content/70" />
             </button>
             {!isCollapsed && <span
               className="font-medium hidden lg:block text-base-content"
             >Contacts</span>}
           </div>
-          {!isCollapsed &&(
+          {!isCollapsed && (
             <button
               onClick={() => setIsModalOpen(true)}
               className="btn btn-sm btn-ghost btn-circle text-lg hidden lg:flex"
@@ -65,38 +65,38 @@ const Sidebar = ({ isCollapsed, toggleCollapse }) => {
         </div>
 
         {/* Search Input (Hidden when collapsed) */}
-        {!isCollapsed &&(
-        <div className="relative block animate-fade-in">
-          <input
-            type="text"
-            placeholder="Search contacts..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 text-sm rounded-lg bg-base-100 border border-base-300 focus:outline-none focus:ring-2 focus:ring-primary/50"
-          />
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-base-content/50" />
-        </div>
+        {!isCollapsed && (
+          <div className="relative block animate-fade-in">
+            <input
+              type="text"
+              placeholder="Search contacts..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-10 pr-4 py-2 text-sm rounded-lg bg-base-100 border border-base-300 focus:outline-none focus:ring-2 focus:ring-primary/50"
+            />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-base-content/50" />
+          </div>
 
         )}
 
         {/* Online Filter (Hidden when collapsed) */}
 
         {!isCollapsed && (
-        <div className="hidden lg:flex items-center justify-between animate-fade-in">
-          <label className="cursor-pointer flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={showOnlineOnly}
-              onChange={(e) => setShowOnlineOnly(e.target.checked)}
-              className="checkbox checkbox-sm checkbox-primary"
-            />
-            <span className="text-sm text-base-content/80">Show online only</span>
-          </label>
-          <span className="text-xs text-base-content/60">
-            ({Math.max(0, onlineUsers.length - 1)} online)
-          </span>
-        </div>
-          
+          <div className="hidden lg:flex items-center justify-between animate-fade-in">
+            <label className="cursor-pointer flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={showOnlineOnly}
+                onChange={(e) => setShowOnlineOnly(e.target.checked)}
+                className="checkbox checkbox-sm checkbox-primary"
+              />
+              <span className="text-sm text-base-content/80">Show online only</span>
+            </label>
+            <span className="text-xs text-base-content/60">
+              ({Math.max(0, onlineUsers.length - 1)} online)
+            </span>
+          </div>
+
         )}
       </div>
 
@@ -134,14 +134,14 @@ const Sidebar = ({ isCollapsed, toggleCollapse }) => {
 
             {/* User info - only visible on larger screens */}
             {!isCollapsed && (
-            <div className="block text-left min-w-0 flex-1 animate-fade-in">
-              <div className="font-medium truncate text-base-content">
-                {item.fullName}
+              <div className="block text-left min-w-0 flex-1 animate-fade-in">
+                <div className="font-medium truncate text-base-content">
+                  {item.fullName}
+                </div>
+                <div className="text-sm text-base-content/60">
+                  {item.isGroup ? `${item.members?.length || 0} members` : onlineUsers.includes(item._id) ? "Online" : "Offline"}
+                </div>
               </div>
-              <div className="text-sm text-base-content/60">
-                {item.isGroup ? `${item.members?.length || 0} members`: onlineUsers.includes(item._id) ? "Online":"Offline"}
-              </div>
-            </div>
 
             )}
           </button>

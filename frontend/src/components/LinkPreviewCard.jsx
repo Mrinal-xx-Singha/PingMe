@@ -2,7 +2,14 @@ import React from 'react'
 import {ExternalLink} from "lucide-react"
 
 const LinkPreviewCard = ({preview}) => {
-    if(!preview)return null
+    if(!preview?.url)return null
+    let hostname = preview.url
+    try {
+        hostname = new URL(preview.url).hostname
+    } catch (error) {
+        // fallback to raw url
+           
+    }
 
 
   return (
@@ -32,7 +39,7 @@ const LinkPreviewCard = ({preview}) => {
                 <ExternalLink size={12}/>
                 <span
                 className='truncate'
-                >{new URL(preview.url).hostname}</span>
+                >{hostname}</span>
             </div>
         </div>
 

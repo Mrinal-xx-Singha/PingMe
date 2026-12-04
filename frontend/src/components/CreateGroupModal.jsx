@@ -37,7 +37,7 @@ const CreateGroupModal = ({ isOpen, onClose }) => {
                     <h2 className='text-xs font-semibold'>Create Group</h2>
                     <button
                         onClick={onClose}
-                        className='btn btn-circular btn-sm btn-ghost'
+                        className='btn btn-circle btn-sm btn-ghost'
                     >
                         <X
 
@@ -92,7 +92,7 @@ const CreateGroupModal = ({ isOpen, onClose }) => {
 
                     <div className='flex justify-end gap-2 mt-6'>
 
-                        <button type='button' onClick={onClose} className='btn btm-ghost'>Cancel</button>
+                        <button type='button' onClick={onClose} className='btn btn-ghost'>Cancel</button>
                         <button type='submit'
                             className='btn btn-primary'
                         >Create</button>

@@ -15,7 +15,7 @@ const highlightMatch = (text, query) => {
   const parts = text.split(regex);
 
   return parts.map((part, i) =>
-    regex.test(part) ? (
+  part.toLowerCase() === query.trim().toLowerCase() ? (
       <span key={i} className="bg-yellow-400 text-black px-0.5 rounded font-medium">
         {part}
       </span>

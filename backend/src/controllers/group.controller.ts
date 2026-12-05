@@ -1,6 +1,8 @@
 import { Request, Response } from "express";
 import Group from "../models/group.model.js";
 import { Types } from "mongoose";
+import Message from "../models/message.model.js"
+import { io } from "../lib/socket.js";
 
 export const createGroup = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -91,3 +93,34 @@ export const removeMemberFromGroup = async (req: Request, res: Response): Promis
     res.status(500).json({ error: "Internal server error" });
   }
 };
+
+export const deleteGroup = async(req:Request,res:Response):Promise<void>=>{
+  try {
+    const {groupId} = req.params
+    const userId = req.user!._id
+
+    const group = await Group.findById(groupId)
+    if(!group){
+      res.status(404).json({error:"Group not found"})
+      return
+    }
+    // Only the creator (adminId) cam delete the group
+    if(group.adminId.toString() !== userId.toString()){
+      res.status(403).json({error:"Only the group admin can delete this group"})
+      return
+    }
+    // Delete all messages belonging to this group, then delete the group
+    await Message.deleteMany({groupId})
+    await Group.findByIdAndDelete(groupId)
+
+    io.to(groupId).emit("groupDeleted",{groupId})
+
+    res.status(200).json({message:"Group deleted successfully"})
+
+  } catch (error:unknown) {
+    const message = error instanceof Error ? error.message : "Unknown error";
+    console.error("Error deleting group:",message)
+
+    res.status(500).json({error:"Internal server error"});
+  }
+}

@@ -113,6 +113,13 @@ export const useChatStore = create((set, get) => ({
       set({ activeVideoUrl: null, watchPartyGroupId: null })
       toast.error("Watch Party ended.")
     })
+    socket.on("groupDeleted", ({ groupId }) => {
+      set((state) => ({
+        groups: state.groups.filter((g) => g._id !== groupId),
+        selectedUser: state.selectedUser?._id === groupId ? null : state.selectedUser
+      }))
+      toast.error("This group was deleted by the admin.")
+    })
   },
   unsubscribeFromWatchParty: () => {
     const socket = useAuthStore.getState().socket
@@ -120,6 +127,7 @@ export const useChatStore = create((set, get) => ({
     socket.off("watchPartyStarted")
     socket.off("videoSynced")
     socket.off("watchPartyEnded")
+    socket.off("groupDeleted")
   },
 
   // Call these when the CURRENT user clicks a button
@@ -194,6 +202,19 @@ export const useChatStore = create((set, get) => ({
     } catch (error) {
       toast.error(error.response?.data?.error || "Failed to remove member")
     }
+  },
+  deleteGroup: async (groupId) => {
+    try {
+      await axiosInstance.delete(`/groups/${groupId}`)
+      set((state) => ({
+        groups: state.groups.filter((g) => g._id !== groupId),
+        selectedUser: state.selectedUser?._id === groupId ? null : state.selectedUser
+      }))
+      toast.success("Group deleted")
+    } catch (error) {
+      toast.error(error.response?.data?.error || "Failed to delete group")
+    }
+
   },
 
   // Initial load — resets pagination state for the selected user

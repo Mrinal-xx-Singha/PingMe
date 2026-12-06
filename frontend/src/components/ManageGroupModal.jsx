@@ -1,9 +1,9 @@
 import React from 'react'
 import { useChatStore } from '../store/useChatStore'
 import { useAuthStore } from '../store/useAuthStore'
-import { UserMinus, X } from "lucide-react"
+import { UserMinus, X, Trash2 } from "lucide-react"
 const ManageGroupModal = ({ isOpen, onClose }) => {
-    const { selectedUser, removeMember } = useChatStore()
+    const { selectedUser, removeMember, deleteGroup } = useChatStore()
     const { authUser } = useAuthStore()
 
     if (!isOpen || !selectedUser) return null
@@ -12,6 +12,14 @@ const ManageGroupModal = ({ isOpen, onClose }) => {
             await removeMember(selectedUser._id, memberId)
         }
 
+    }
+
+
+    const handleDeleteGroup = async () => {
+        if (window.confirm(`Delete "${selectedUser.fullName}"? All messages will be permanently lost.`)) {
+            await deleteGroup(selectedUser._id)
+            onClose()
+        }
     }
     return (
         <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm'>
@@ -50,9 +58,21 @@ const ManageGroupModal = ({ isOpen, onClose }) => {
                                     <UserMinus size={14} />
                                 </button>
                             )}
+
                         </div>
                     ))}
                 </div>
+                {authUser._id === selectedUser.adminId && (
+                    <div className='pt-4 mt-4 border-t border-base-300'>
+                        <button
+                            className='btn btn-error btn-sm w-full gap-2'
+                            onClick={handleDeleteGroup}>
+                            <Trash2 size={16} />
+                            Delete Group
+                        </button>
+
+                    </div>
+                )}
             </div>
         </div>
     )

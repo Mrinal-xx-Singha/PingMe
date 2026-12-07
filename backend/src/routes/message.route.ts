@@ -6,7 +6,8 @@ import {
   sendMessage,
   getGroupMessages,
   sendGroupMessage,
-  toggleReaction
+  toggleReaction,
+  deleteMessage
 } from "../controllers/message.controller.js";
 const router = express.Router();
 
@@ -21,5 +22,6 @@ router.get("/:id", protectRoute, getMessages);
 router.post("/send/:id", protectRoute, sendMessage)
 // toggle emoji reaction on a message
 router.put("/:id/react", protectRoute, toggleReaction);
+router.delete("/:id",protectRoute,deleteMessage)
 
 export default router;

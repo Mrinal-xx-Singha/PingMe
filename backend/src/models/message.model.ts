@@ -21,6 +21,7 @@ export interface IMessage extends Document {
   image?:string;
   linkPreview?:ILinkPreview;
   reactions:IReaction[];
+  deletedFor:Types.ObjectId[];
   createdAt:Date;
   updatedAt:Date;
 }
@@ -65,6 +66,12 @@ const messageSchema = new Schema<IMessage>(
           type: String,
           required: true
         }
+      }
+    ],
+    deletedFor:[
+      {
+        type:mongoose.Schema.Types.ObjectId,
+        ref:"User"
       }
     ]
   },

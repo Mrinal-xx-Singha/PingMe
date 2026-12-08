@@ -288,6 +288,19 @@ export const useChatStore = create((set, get) => ({
     }
 
   },
+  deleteMessage: async (messageId, deleteForEveryone = false) => {
+    try {
+      const type = deleteForEveryone ? "everyone" : "me"
+      await axiosInstance.delete(`/message/${messageId}?type=${type}`)
+      set((state) => ({
+        messages: state.messages.filter((msg) => msg._id !== messageId)
+      }))
+      toast.success(deleteForEveryone ? "Deleted for everyone" : "Deleted for you")
+    } catch (error) {
+      toast.error(error.response?.data?.error || "Failed to delete message")
+
+    }
+  },
 
   subscribeToMessages: () => {
     const { selectedUser } = get();
@@ -309,6 +322,12 @@ export const useChatStore = create((set, get) => ({
       }
     });
 
+    socket.on("messageDeleted", ({ messageId }) => {
+      set((state) => ({
+        messages: state.messages.filter((msg) => msg._id !== messageId)
+      }))
+    })
+
     socket.on("linkPreviewReady", ({ messageId, linkPreview }) => {
       set((state) => ({
         messages: state.messages.map((msg) => msg._id === messageId ? { ...msg, linkPreview } : msg)
@@ -329,6 +348,7 @@ export const useChatStore = create((set, get) => ({
     socket.off("newMessage");
     socket.off("linkPreviewReady")
     socket.off("messageReactionUpdated")
+    socket.off("messageDeleted")
   },
 
   setSelected: (selectedUser) => set({ selectedUser, searchQuery: "" }),

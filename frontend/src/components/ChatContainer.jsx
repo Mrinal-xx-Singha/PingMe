@@ -7,7 +7,7 @@ import { useAuthStore } from "../store/useAuthStore";
 import { formatMessageTime, formatDateSeparator } from "../lib/utils";
 import WatchParty from "./WatchParty";
 import LinkPreviewCard from "./LinkPreviewCard";
-import { Check, CheckCheck } from "lucide-react"
+import { Check, CheckCheck, Trash2 } from "lucide-react"
 
 const highlightMatch = (text, query) => {
   if (!query || !query.trim() || !text) return text;
@@ -51,6 +51,9 @@ const ChatContainer = () => {
   } = useChatStore();
 
   const { authUser, onlineUsers,socket } = useAuthStore();
+  const {deleteMessage} =useChatStore()
+
+  const [deleteMenuId,setDeleteMenuId] = React.useState(null)
 
   // Ref to scroll to on initial load / new real-time message
   const messageEndRef = useRef(null);
@@ -228,6 +231,35 @@ const ChatContainer = () => {
                     )}
                     <div className={`relative group flex flex-col ${isCurrentUser ? 'items-end' : 'items-start'}`}>
                       {/* ✅ Hover bar moved inside here */}
+                      {deleteMenuId === message._id &&(
+                        <div
+                        className={`absolute -top-16 ${isCurrentUser ? "right-0" :"left-0"} z-20 bg-base-100 border border-base-300 rounded-lg shadow-lg py-1 min-w-[155px] text-xs`}
+                        >
+                          <button
+                          type="button"
+                          onClick={()=>{
+                            deleteMessage(message._id,false)
+                            setDeleteMenuId(null)
+                          }}
+                          className="w-full text-left px-3 py-1.5 hover:bg-base-200"
+                          >
+                            Delete for me
+                          </button>
+                          {isCurrentUser && (
+                            <button
+                            type="button"
+                            onClick={()=>{
+                              deleteMessage(message._id,true)
+                              setDeleteMenuId(null)
+                            }}
+                            className="w-full text-left px-3 py-1.5 text-error hover:bg-error/10"
+                            >
+                              Delete for everyone
+                            </button>
+                          )}
+
+                        </div>
+                      )}
                       <div
                         className={`absolute -top-7 ${isCurrentUser ? "right-2" : "left-2"} 
       hidden group-hover:flex items-center gap-1 bg-base-300/90 backdrop-blur-sm 
@@ -243,6 +275,15 @@ const ChatContainer = () => {
                             {emoji}
                           </button>
                         ))}
+                        <div className="w-px h-4 bg-base-content/20 mx-0.5"/>
+                        <button
+                        type="button"
+                        onClick={()=>setDeleteMenuId(deleteMenuId === message._id ? null : message._id)}
+                        title="Delete message"
+                        className="hover:text-error transition-colors p-0.5"
+                        >
+                          <Trash2 size={14}/>
+                        </button>
                       </div>
                       <div
                         className={`rounded-2xl px-4 py-2.5 shadow-sm ${isCurrentUser

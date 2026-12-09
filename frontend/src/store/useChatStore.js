@@ -27,6 +27,7 @@ export const useChatStore = create((set, get) => ({
   isSoundEnabled: localStorage.getItem("pingme-sound") !== "false",
   searchQuery: "",
   setSearchQuery: (query) => set({ searchQuery: query }),
+  unreadCounts: {},
   toggleSound: () => {
     const nextState = !get().isSoundEnabled;
     localStorage.setItem("pingme-sound", nextState)
@@ -128,6 +129,31 @@ export const useChatStore = create((set, get) => ({
     socket.off("videoSynced")
     socket.off("watchPartyEnded")
     socket.off("groupDeleted")
+  },
+  handleUnreadMessage: (newMsg) => {
+    const { selectedUser, unreadCounts } = get()
+    const myId = useAuthStore.getState().authUser?._id
+    if (newMsg.senderId === myId) return
+
+    const chatId = newMsg.groupId || newMsg.senderId;
+    if (selectedUser?._id === chatId) return
+
+    set({
+      unreadCounts: {
+        ...unreadCounts,
+        [chatId]: (unreadCounts[chatId] || 0) + 1,
+      }
+    })
+  },
+  subscribeToUnread: () => {
+    const socket = useAuthStore.getState().socket
+    if (!socket) return
+    socket.on("newMessage", get().handleUnreadMessage)
+  },
+  unsubscribeFromUnread: () => {
+    const socket = useAuthStore.getState().socket;
+    if (!socket) return
+    socket.off("newMessage", get().handleUnreadMessage)
   },
 
   // Call these when the CURRENT user clicks a button
@@ -301,26 +327,27 @@ export const useChatStore = create((set, get) => ({
 
     }
   },
+  handleNewMessage: (newMsg) => {
+    const { selectedUser } = get()
+    if (!selectedUser) return
+    if (selectedUser.isGroup) {
+      if (newMsg.groupId !== selectedUser._id) return
+      if (newMsg.senderId === useAuthStore.getState().authUser._id) return
+
+    } else {
+      if (newMsg.senderId !== selectedUser._id) return
+    }
+    set({ messages: [...get().messages, newMsg] })
+    if (get().isSoundEnabled) playReceiveSound();
+  },
 
   subscribeToMessages: () => {
     const { selectedUser } = get();
     const socket = useAuthStore.getState().socket
-    if (!selectedUser || !socket) return;
+    if (!selectedUser || !socket) return
 
-    socket.on("newMessage", (newMsg) => {
-      // If its a group check if the message belongs to this group 
-      if (selectedUser.isGroup) {
-        if (newMsg.groupId !== selectedUser._id) return
-        if (newMsg.senderId === useAuthStore.getState().authUser._id) return
-      } else {
-        //  if direct message, check if its from the selected user
-        if (newMsg.senderId !== selectedUser._id) return;
-      }
-      set({ messages: [...get().messages, newMsg] });
-      if (get().isSoundEnabled) {
-        playReceiveSound()
-      }
-    });
+
+    socket.on("newMessage", get().handleNewMessage);
 
     socket.on("messageDeleted", ({ messageId }) => {
       set((state) => ({
@@ -345,11 +372,19 @@ export const useChatStore = create((set, get) => ({
   unsubscribeFromMessages: () => {
     const socket = useAuthStore.getState().socket;
     if (!socket) return
-    socket.off("newMessage");
     socket.off("linkPreviewReady")
     socket.off("messageReactionUpdated")
     socket.off("messageDeleted")
+    socket.off("newMessage", get().handleNewMessage)
   },
 
-  setSelected: (selectedUser) => set({ selectedUser, searchQuery: "" }),
+  setSelected: (selectedUser) =>
+    set((state) => ({
+      selectedUser,
+      searchQuery: "",
+      unreadCounts: selectedUser
+        ? { ...state.unreadCounts, [selectedUser._id]: 0 }
+        : state.unreadCounts,
+    })),
+
 }));

@@ -7,7 +7,7 @@ import NewsSidebar from "../components/NewsSidebar";
 import { useAuthStore } from "../store/useAuthStore";
 
 const HomePage = () => {
-  const { selectedUser,subscribeToWatchParty,unsubscribeFromWatchParty  } = useChatStore();
+  const { selectedUser,subscribeToWatchParty,unsubscribeFromWatchParty,subscribeToUnread,unsubscribeFromUnread  } = useChatStore();
 
   const {socket} = useAuthStore()
 
@@ -16,8 +16,9 @@ const HomePage = () => {
   useEffect(()=>{
     if(!socket)return 
     subscribeToWatchParty()
-    return()=>unsubscribeFromWatchParty()
-  },[socket,subscribeToWatchParty,unsubscribeFromWatchParty ])
+    subscribeToUnread()
+    return()=>{unsubscribeFromWatchParty();unsubscribeFromUnread()}
+  },[socket,subscribeToWatchParty,unsubscribeFromWatchParty,subscribeToUnread,unsubscribeFromUnread ])
 
   return (
     <div className="h-screen bg-base-200 pt-16 overflow-hidden">

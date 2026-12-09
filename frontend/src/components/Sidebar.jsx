@@ -8,7 +8,7 @@ import CreateGroupModal from "./CreateGroupModal";
 const Sidebar = ({ isCollapsed, toggleCollapse }) => {
 
 
-  const { getUsers, users, selectedUser, setSelected, isUsersLoading, getGroups, groups } =
+  const { getUsers, users, selectedUser, setSelected, isUsersLoading, getGroups, groups,unreadCounts } =
     useChatStore();
   const { onlineUsers } = useAuthStore();
   const [showOnlineOnly, setShowOnlineOnly] = useState(false);
@@ -116,6 +116,13 @@ const Sidebar = ({ isCollapsed, toggleCollapse }) => {
           >
 
             <div className="relative shrink-0">
+              {unreadCounts[item._id] > 0 && (
+                <span
+                className="absolute -top-1 -right-1 bg-primary text-primary-content justify-center text-[10px] font-bold rounded-full min-w-[18px] h-[18px] px-1 flex items-center ring-2 ring-base-200"
+                >
+                  {unreadCounts[item._id] > 9 ? "9+" :unreadCounts[item._id]}
+                </span>
+              )}
               <img
                 src={item.profilePic || (item.isGroup ? "/group-image.jpeg" : "/avatar.png")}
                 alt={item.name}

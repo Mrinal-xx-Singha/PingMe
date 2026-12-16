@@ -41,7 +41,7 @@ export const getMessages = async (req: Request, res: Response): Promise<void> =>
         { senderId: myId, receiverId: userToChatId },
         { senderId: userToChatId, receiverId: myId },
       ],
-      deletedFor:{$ne:myId}
+      deletedFor: { $ne: myId }
     };
 
     if (before) baseQuery._id = { $lt: before };
@@ -135,7 +135,7 @@ export const getGroupMessages = async (req: Request, res: Response): Promise<voi
     const limit = parseInt(req.query.limit as string) || 20;
     const before = req.query.before as string | undefined;
 
-    const baseQuery: Record<string, unknown> = { groupId,deletedFor:{$ne:userId}, };
+    const baseQuery: Record<string, unknown> = { groupId, deletedFor: { $ne: userId }, };
     if (before) baseQuery._id = { $lt: before };
 
     const messages = await Message.find(baseQuery).sort({ _id: -1 }).limit(limit + 1).lean();
@@ -253,48 +253,98 @@ export const toggleReaction = async (req: Request, res: Response): Promise<void>
   }
 };
 
-export const deleteMessage = async(req:Request,res:Response) =>{
+export const deleteMessage = async (req: Request, res: Response) => {
   try {
-    const {id:messageId} = req.params
+    const { id: messageId } = req.params
     const type = req.query.type as string; // "me" | "everyone"
     const userId = req.user!._id
 
     const message = await Message.findById(messageId)
-    if(!message){
-      res.status(404).json({error:"Message not found"})
+    if (!message) {
+      res.status(404).json({ error: "Message not found" })
       return
     }
-    if(type === "everyone"){
+    if (type === "everyone") {
       // Only the sender can delete for everyone
-      if(message.senderId.toString() !== userId.toString()){
-        res.status(403).json({error:"Only the sender can delete for everyone"})
+      if (message.senderId.toString() !== userId.toString()) {
+        res.status(403).json({ error: "Only the sender can delete for everyone" })
         return
       }
 
       await Message.findByIdAndDelete(messageId)
-      if(message.groupId){
-        io.to(message.groupId.toString()).emit("messageDeleted",{messageId})
+      if (message.groupId) {
+        io.to(message.groupId.toString()).emit("messageDeleted", { messageId })
 
-      }else{
+      } else {
         const receiverSocketId = getReceiverSocketId(message.receiverId!.toString())
         const senderSocketId = getReceiverSocketId(message.senderId.toString())
-        if(receiverSocketId) io.to(receiverSocketId).emit("messageDeleted",{messageId})
-        if(senderSocketId) io.to(senderSocketId).emit("messageDeleted",{messageId})
+        if (receiverSocketId) io.to(receiverSocketId).emit("messageDeleted", { messageId })
+        if (senderSocketId) io.to(senderSocketId).emit("messageDeleted", { messageId })
       }
-    res.status(200).json({message:'Message deleted for everyone'})
-    return
+      res.status(200).json({ message: 'Message deleted for everyone' })
+      return
     }
 
     // Default: "Delete for me"
-    await Message.findByIdAndUpdate(messageId,{
-      $addToSet:{deletedFor:userId}
+    await Message.findByIdAndUpdate(messageId, {
+      $addToSet: { deletedFor: userId }
     })
 
-    res.status(200).json({message:'Message deleted for you'})
-  } catch (error:unknown) {
+    res.status(200).json({ message: 'Message deleted for you' })
+  } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Unknown error";
 
-  console.error("Error in deleteMessage controller:",message)
-  res.status(500).json({error:"Internal server error"})
+    console.error("Error in deleteMessage controller:", message)
+    res.status(500).json({ error: "Internal server error" })
+  }
+}
+
+export const editMessage = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id: messageId } = req.params;
+    const { text } = req.body
+    const userId = req.user!._id
+    if (!text?.trim) {
+      res.status(400).json({ error: "Message text cannot be empty" })
+      return
+    }
+    const message = await Message.findById(messageId)
+    if (!message) {
+      res.status(404).json({ error: "Message not found" })
+      return
+    }
+
+    // Only the sender can edit their message 
+    if (message.senderId.toString() !== userId.toString()) {
+      res.status(403).json({ error: "Only the sender can edit this message" })
+      return
+    }
+
+    message.text = text.trim()
+    message.isEdited = true
+    await message.save()
+
+    const editPayload = {
+      messageId: message._id,
+      text: message.text,
+      isEdited: true
+    }
+
+    if (message.groupId) {
+      io.to(message.groupId.toString()).emit("messageEdited", editPayload)
+
+    } else {
+      const receiverSocketId = getReceiverSocketId(message.receiverId!.toString());
+      const senderSocketId = getReceiverSocketId(message.senderId.toString());
+      if (receiverSocketId) io.to(receiverSocketId).emit("messageEdited", editPayload);
+      if (senderSocketId) io.to(senderSocketId).emit("messageEdited", editPayload);
+
+    }
+    res.status(200).json(message)
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Unknown error"
+    console.error("Error in editMessage controller:", message)
+    res.status(500).json({ error: "Internal server error" })
+
   }
 }

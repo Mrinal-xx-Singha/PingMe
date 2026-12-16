@@ -24,6 +24,7 @@ export interface IMessage extends Document {
   deletedFor:Types.ObjectId[];
   createdAt:Date;
   updatedAt:Date;
+  isEdited?:boolean;
 }
 
 
@@ -44,6 +45,10 @@ const messageSchema = new Schema<IMessage>(
     },
     text: {
       type: String,
+    },
+    isEdited:{
+      type:Boolean,
+      default:false,
     },
     image: {
       type: String,

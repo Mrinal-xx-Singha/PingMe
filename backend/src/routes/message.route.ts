@@ -23,6 +23,7 @@ router.get("/:id", protectRoute, getMessages);
 router.post("/send/:id", protectRoute, sendMessage)
 // toggle emoji reaction on a message
 router.put("/:id/react", protectRoute, toggleReaction);
+// edit already sent message
 router.put("/:id",protectRoute,editMessage)
 router.delete("/:id",protectRoute,deleteMessage)
 

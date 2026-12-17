@@ -7,7 +7,7 @@ import { useAuthStore } from "../store/useAuthStore";
 import { formatMessageTime, formatDateSeparator } from "../lib/utils";
 import WatchParty from "./WatchParty";
 import LinkPreviewCard from "./LinkPreviewCard";
-import { Check, CheckCheck, Trash2 } from "lucide-react"
+import { Check, CheckCheck, Pencil, Trash2 } from "lucide-react"
 
 const highlightMatch = (text, query) => {
   if (!query || !query.trim() || !text) return text;
@@ -15,7 +15,7 @@ const highlightMatch = (text, query) => {
   const parts = text.split(regex);
 
   return parts.map((part, i) =>
-  part.toLowerCase() === query.trim().toLowerCase() ? (
+    part.toLowerCase() === query.trim().toLowerCase() ? (
       <span key={i} className="bg-yellow-400 text-black px-0.5 rounded font-medium">
         {part}
       </span>
@@ -47,13 +47,16 @@ const ChatContainer = () => {
     emitViewingChat,
     emitLeftChat,
     searchQuery,
-    reactToMessage
+    reactToMessage,
+    deleteMessage,
+    editMessage
   } = useChatStore();
 
-  const { authUser, onlineUsers,socket } = useAuthStore();
-  const {deleteMessage} =useChatStore()
+  const { authUser, onlineUsers, socket } = useAuthStore();
 
-  const [deleteMenuId,setDeleteMenuId] = React.useState(null)
+  const [deleteMenuId, setDeleteMenuId] = React.useState(null)
+  const [editingId, setEditingId] = React.useState(null)
+  const [editText, setEditText] = React.useState("")
 
   // Ref to scroll to on initial load / new real-time message
   const messageEndRef = useRef(null);
@@ -79,7 +82,7 @@ const ChatContainer = () => {
       unsubscribeFromPresence()
       emitLeftChat(selectedUser._id, selectedUser.isGroup)
     }
-  }, [selectedUser._id, getMessages, subscribeToMessages, unsubscribeFromMessages, subscribeToTyping, unsubscribeFromTyping,socket]);
+  }, [selectedUser._id, getMessages, subscribeToMessages, unsubscribeFromMessages, subscribeToTyping, unsubscribeFromTyping, socket]);
 
   // Scroll to bottom on initial load OR when a new real-time message arrives
   useEffect(() => {
@@ -231,28 +234,28 @@ const ChatContainer = () => {
                     )}
                     <div className={`relative group flex flex-col ${isCurrentUser ? 'items-end' : 'items-start'}`}>
                       {/* ✅ Hover bar moved inside here */}
-                      {deleteMenuId === message._id &&(
+                      {deleteMenuId === message._id && (
                         <div
-                        className={`absolute -top-16 ${isCurrentUser ? "right-0" :"left-0"} z-20 bg-base-100 border border-base-300 rounded-lg shadow-lg py-1 min-w-[155px] text-xs`}
+                          className={`absolute -top-16 ${isCurrentUser ? "right-0" : "left-0"} z-20 bg-base-100 border border-base-300 rounded-lg shadow-lg py-1 min-w-[155px] text-xs`}
                         >
                           <button
-                          type="button"
-                          onClick={()=>{
-                            deleteMessage(message._id,false)
-                            setDeleteMenuId(null)
-                          }}
-                          className="w-full text-left px-3 py-1.5 hover:bg-base-200"
+                            type="button"
+                            onClick={() => {
+                              deleteMessage(message._id, false)
+                              setDeleteMenuId(null)
+                            }}
+                            className="w-full text-left px-3 py-1.5 hover:bg-base-200"
                           >
                             Delete for me
                           </button>
                           {isCurrentUser && (
                             <button
-                            type="button"
-                            onClick={()=>{
-                              deleteMessage(message._id,true)
-                              setDeleteMenuId(null)
-                            }}
-                            className="w-full text-left px-3 py-1.5 text-error hover:bg-error/10"
+                              type="button"
+                              onClick={() => {
+                                deleteMessage(message._id, true)
+                                setDeleteMenuId(null)
+                              }}
+                              className="w-full text-left px-3 py-1.5 text-error hover:bg-error/10"
                             >
                               Delete for everyone
                             </button>
@@ -275,15 +278,29 @@ const ChatContainer = () => {
                             {emoji}
                           </button>
                         ))}
-                        <div className="w-px h-4 bg-base-content/20 mx-0.5"/>
+                        <div className="w-px h-4 bg-base-content/20 mx-0.5" />
                         <button
-                        type="button"
-                        onClick={()=>setDeleteMenuId(deleteMenuId === message._id ? null : message._id)}
-                        title="Delete message"
-                        className="hover:text-error transition-colors p-0.5"
+                          type="button"
+                          onClick={() => setDeleteMenuId(deleteMenuId === message._id ? null : message._id)}
+                          title="Delete message"
+                          className="hover:text-error transition-colors p-0.5"
                         >
-                          <Trash2 size={14}/>
+                          <Trash2 size={14} />
                         </button>
+                        {isCurrentUser && message.text && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingId(message._id)
+                              setEditText(message.text)
+                              setDeleteMenuId(null)
+                            }}
+                            title="Edit Message"
+                            className="hover:text-primary transition-colors p-0.5"
+                          >
+                            <Pencil size={14} />
+                          </button>
+                        )}
                       </div>
                       <div
                         className={`rounded-2xl px-4 py-2.5 shadow-sm ${isCurrentUser
@@ -298,8 +315,37 @@ const ChatContainer = () => {
                             className="max-w-[200px] rounded-md mb-2"
                           />
                         )}
-                        {message.text && (
-                          <p className="text-sm leading-relaxed">{highlightMatch(message.text, searchQuery)}</p>
+                        {editingId === message._id ? (
+                          <form
+                            onSubmit={async (e) => {
+                              e.preventDefault();
+                              if (!editText.trim()) return;
+                              await editMessage(message._id, editText.trim());
+                              setEditingId(null);
+                            }}
+                            className="flex flex-col gap-1.5 min-w-[180px]"
+                          >
+                            <input
+                              type="text"
+                              value={editText}
+                              onChange={(e) => setEditText(e.target.value)}
+                              onKeyDown={(e) => e.key === "Escape" && setEditingId(null)}
+                              autoFocus
+                              className="input input-xs input-bordered text-base-content bg-base-100 w-full"
+                            />
+                            <div className="flex justify-end gap-1 text-[11px]">
+                              <button type="button" onClick={() => setEditingId(null)} className="btn btn-xs btn-ghost">
+                                Cancel
+                              </button>
+                              <button type="submit" className="btn btn-xs btn-secondary">
+                                Save
+                              </button>
+                            </div>
+                          </form>
+                        ) : (
+                          message.text && (
+                            <p className="text-sm leading-relaxed">{highlightMatch(message.text, searchQuery)}</p>
+                          )
                         )}
                         {message.linkPreview && (
                           <LinkPreviewCard
@@ -331,6 +377,11 @@ const ChatContainer = () => {
                               );
                             })}
                           </div>
+                        )}
+                        {message.isEdited && (
+                          <span
+                          className="text-[10px] text-base-content/50 italic"
+                          >(edited)</span>
                         )}
 
                         <time className="text-[10px] text-base-content/60">

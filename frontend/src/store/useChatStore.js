@@ -327,6 +327,19 @@ export const useChatStore = create((set, get) => ({
 
     }
   },
+  editMessage: async (messageId, text) => {
+    try {
+      const res = await axiosInstance.put(`/message/${messageId}`, { text })
+      set((state) => ({
+        messages: state.messages.map((msg) => msg._id === messageId ? { ...msg, text: res.data.text, isEdited: true } : msg)
+      }))
+
+      toast.success("Message updated")
+
+    } catch (error) {
+      toast.error(error.response?.data?.error || "Failed to edit message")
+    }
+  },
   handleNewMessage: (newMsg) => {
     const { selectedUser } = get()
     if (!selectedUser) return
@@ -348,6 +361,12 @@ export const useChatStore = create((set, get) => ({
 
 
     socket.on("newMessage", get().handleNewMessage);
+
+    socket.on("messageEdited", ({ messageId, text, isEdited }) => {
+      set((state) => ({
+        messages: state.messages.map((msg) => msg._id === messageId ? { ...msg, text, isEdited } : msg)
+      }))
+    })
 
     socket.on("messageDeleted", ({ messageId }) => {
       set((state) => ({
@@ -374,6 +393,7 @@ export const useChatStore = create((set, get) => ({
     if (!socket) return
     socket.off("linkPreviewReady")
     socket.off("messageReactionUpdated")
+    socket.off("messageEdited")
     socket.off("messageDeleted")
     socket.off("newMessage", get().handleNewMessage)
   },
